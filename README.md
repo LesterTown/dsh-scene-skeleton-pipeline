@@ -189,7 +189,7 @@ Unity batchmode（约 10–15 秒起）。
 | `layoutAxis` | `layout.json` 坐标系：`z-up`（默认，Blender 原生）或 `y-up`（Unity 转换值） |
 | `layoutValidation` | 精确布局的物理合理性容差（JSON 对象，面板可改）：`maxCollisionOverlap`（默认 0.1 m）、`maxFloatHeight`（0.3 m）、`groundTolerance`（0.05 m）、`sceneBounds`（[-50, 50]） |
 | `assetLibraryPath` | 材质贴图根目录（可选）：`lib/asset-library.json` 里每个材质 key 的 `albedoPath` 等相对它解析；留空 = 纯色 fallback（见「材质映射」） |
-| `assetModelPath` | 几何模型根目录（可选）：`lib/asset-library.json` 里每个 type 的 `modelPath` 相对它解析；留空 = 全部程序化图元（见「几何模型库配置」） |
+| `assetModelPath` | 几何模型根目录（可选）：`lib/asset-library.json` 里每个 type 的 `modelPath` 相对它解析；留空 = 使用**插件自带低模库** `assets/builtin/`（见「几何模型库配置」） |
 | `enableTextureGeneration` | 是否用 SuperPBR 给对象生成 PBR 贴图（默认 `false`；可选增强，见下文「可选增强：PBR 贴图」） |
 | `textureResolution` | 贴图分辨率（默认 `512`，256–2048；越大越慢、越吃显存） |
 | `textureObjects` | `main`（默认：地面 + 柱/墙/拱门/门房）或 `all`（三组全部对象；**每对象一次推理，很慢**） |
@@ -398,8 +398,38 @@ assetLibraryPath/
 
 ## 几何模型库配置（asset-library 的 GLB 资产）
 
-默认装配用**程序化简单图元**（柱=圆柱+顶底、树=圆柱+圆锥等），够做灰盒但「积木感」强。
-配置 `assetModelPath` 后，`sceneSource='llm'` 的装配会优先用真实 `.glb/.gltf` 模型替换图元，摆脱积木感。
+### 把 Unity 资产包转成 GLB（`scripts/tools/unitypackage-to-glb.py`）
+
+如果你手里有 Unity `.unitypackage` 资产包（官方购买或 CC0 包均可），用自带转换器批量导出：
+
+```bash
+python3 scripts/tools/unitypackage-to-glb.py \
+  ~/assets/SomePack.unitypackage \
+  --out ~/assets/model-library \
+  --only "(House|Wall|Tree|Bench)"   # 可选：正则筛选模型名
+```
+
+转换器会：解包（含「包里套包」的嵌套包）→ 抽 FBX 与贴图 → Blender 导入 → 按名字启发式重链贴图
+→ 去 Unity 自带的全黑顶点色 → join 合并 → 底部中心归原点、高度归一 1.0 → 贴图压到 ≤1024px → 导出 GLB。
+
+再用一份映射 JSON 把 type 指到你的模型：
+
+```json
+{ "wall": "medieval/SM_Castle_Boundary_Wall_01.glb", "tree": "medieval/SM_Tree.glb" }
+```
+
+设置项：`assetModelPath` 填模型根目录，`assetModelMapPath` 填这份 JSON（优先于 `asset-library.json` 的 `modelPath`）。
+
+> 授权提醒：转换器只处理你本机已获授权的资产；转换出的模型不要随开源仓库再分发。
+> 仓库自身只携带 MIT 许可的内置低模库。
+
+
+默认装配用**插件自带的原创低模库**（`assets/builtin/*.glb`，18 种 type，约 600 KB，由
+`scripts/tools/build-builtin-models.py` 程序化生成，版权归本项目、MIT 许可、可自由分发）。
+`assetModelPath` 留空时自动启用，开箱即得真模型场景（柱、带压顶的墙、半圆拱门、红顶门房、
+平台、台阶、树干+树冠、灌木、带水面的喷泉、长椅、灯柱、岩石、木箱、木桶、雕像、花箱、桌子、椅子）。
+
+配置 `assetModelPath` 后，`sceneSource='llm'` 的装配会优先用**你自己的** `.glb/.gltf` 模型替换内置模型。
 
 **工作原理**：`lib/asset-library.json` 里每个 type 有一个可选 `modelPath`（相对 `assetModelPath`）。
 装配某个对象时：

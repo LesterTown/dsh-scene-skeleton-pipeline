@@ -1,0 +1,20 @@
+{
+  "column": "column.glb",
+  "wall": "wall.glb",
+  "archway": "archway.glb",
+  "gatehouse": "gatehouse.glb",
+  "platform": "platform.glb",
+  "stairs": "stairs.glb",
+  "tree": "tree.glb",
+  "bush": "bush.glb",
+  "fountain": "fountain.glb",
+  "bench": "bench.glb",
+  "lantern": "lantern.glb",
+  "rock": "rock.glb",
+  "crate": "crate.glb",
+  "barrel": "barrel.glb",
+  "statue": "statue.glb",
+  "planter": "planter.glb",
+  "table": "table.glb",
+  "chair": "chair.glb"
+}

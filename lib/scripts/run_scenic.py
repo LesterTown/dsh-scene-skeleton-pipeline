@@ -483,23 +483,34 @@ def _material(key):
 # .glb/.gltf 路径）。存在则导入真实模型并「Join 合并 + 底部中心对齐原点 + 等比缩放（高度为主，
 # 不暴力拉伸）」；不存在则回退到上面的程序化图元。
 MODEL_ROOT = None
+MODEL_MAP = {}
 GEOMETRY_MAPPING_INFO = {"modelsUsed": 0, "primitivesFallback": 0}
 
 
 def configure_model_mapping(mapping_config):
-    """配置真实模型根目录。"""
-    global MODEL_ROOT
+    """配置真实模型根目录与可选的 type→模型映射（覆盖 asset-library 的 modelPath）。"""
+    global MODEL_ROOT, MODEL_MAP
     root_value = ""
+    raw_map = None
     if isinstance(mapping_config, dict):
         root_value = str(mapping_config.get("assetModelPath") or "").strip()
+        raw_map = mapping_config.get("assetModelMap")
     MODEL_ROOT = Path(root_value).expanduser().resolve() if root_value else None
+    MODEL_MAP = {}
+    if isinstance(raw_map, dict):
+        for key, value in raw_map.items():
+            name = str(key or "").strip()
+            rel = str(value or "").strip()
+            if name and rel:
+                MODEL_MAP[name] = rel
     GEOMETRY_MAPPING_INFO["modelsUsed"] = 0
     GEOMETRY_MAPPING_INFO["primitivesFallback"] = 0
 
 
 def _resolve_model_path(entry):
-    """该 type 的真实模型文件路径；不存在返回 None。"""
-    relative = str(entry.get("modelPath") or "").strip()
+    """该 type 的真实模型文件路径；不存在返回 None。MODEL_MAP 优先于 entry.modelPath。"""
+    type_name = str(entry.get("type") or "").strip()
+    relative = MODEL_MAP.get(type_name) or str(entry.get("modelPath") or "").strip()
     if not relative or MODEL_ROOT is None:
         return None
     candidate = Path(relative)

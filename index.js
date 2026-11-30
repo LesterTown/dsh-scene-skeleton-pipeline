@@ -112,6 +112,10 @@ export const Config = z.object({
     .string()
     .default('')
     .description('真实模型根目录（可选）：配置后 lib/asset-library.json 里 assets 的 modelPath 相对它解析，存在则导入 .glb/.gltf 真实模型并贴地+等比缩放，否则回退程序化图元'),
+  assetModelMapPath: z
+    .string()
+    .default('')
+    .description('模型映射 JSON（可选）：{ "type": "相对模型路径" }，优先于 asset-library 的 modelPath；配合 scripts/tools/unitypackage-to-glb.py 转换自己的 Unity 资产包'),
   enableTextureGeneration: z
     .boolean()
     .default(false)
